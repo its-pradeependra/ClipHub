@@ -8,11 +8,12 @@ makes no network connections.
 
 ## Build
 
-1. Open `Maccy.xcodeproj` in Xcode.
+1. Open `ClipHub.xcodeproj` in Xcode.
 2. In **Signing & Capabilities**, enable **Automatically manage signing** and
    select your team.
 3. Build & Run (⌘R).
 
 ## License
 
-See [LICENSE](LICENSE).
+Copyright © 2026 Pradeependra Pratap. All rights reserved. See [LICENSE](LICENSE).
+

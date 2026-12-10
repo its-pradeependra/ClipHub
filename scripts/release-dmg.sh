@@ -27,7 +27,7 @@ cleanup() {
 trap cleanup EXIT
 
 echo "==> Building Release…"
-xcodebuild -project "$REPO/Maccy.xcodeproj" -scheme Maccy -configuration Release \
+xcodebuild -project "$REPO/ClipHub.xcodeproj" -scheme ClipHub -configuration Release \
   -derivedDataPath "$DERIVED" -quiet build
 APP="$DERIVED/Build/Products/Release/ClipHub.app"
 [ -d "$APP" ] || { echo "error: build product not found at $APP" >&2; exit 1; }

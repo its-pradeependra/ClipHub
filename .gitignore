@@ -1,8 +1,8 @@
 xcuserdata/
-Maccy.xcodeproj/project.xcworkspace/xcshareddata
+ClipHub.xcodeproj/project.xcworkspace/xcshareddata
 .idea
 .DS_Store
-Maccy/.DS_Store
+ClipHub/.DS_Store
 
 # Release script outputs
 build/
