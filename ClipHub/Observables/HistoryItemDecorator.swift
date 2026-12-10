@@ -185,25 +185,29 @@ class HistoryItemDecorator: Identifiable, Hashable, HasVisibility {
   }
 
   private func synchronizeItemPin() {
+    // onChange is @Sendable and may fire off-main; self is only touched inside main.async below.
+    nonisolated(unsafe) let unsafeSelf = self
     _ = withObservationTracking {
       item.pin
     } onChange: {
       DispatchQueue.main.async {
-        if let pin = self.item.pin {
-          self.shortcuts = KeyShortcut.create(character: pin)
+        if let pin = unsafeSelf.item.pin {
+          unsafeSelf.shortcuts = KeyShortcut.create(character: pin)
         }
-        self.synchronizeItemPin()
+        unsafeSelf.synchronizeItemPin()
       }
     }
   }
 
   private func synchronizeItemTitle() {
+    // onChange is @Sendable and may fire off-main; self is only touched inside main.async below.
+    nonisolated(unsafe) let unsafeSelf = self
     _ = withObservationTracking {
       item.title
     } onChange: {
       DispatchQueue.main.async {
-        self.title = self.item.title
-        self.synchronizeItemTitle()
+        unsafeSelf.title = unsafeSelf.item.title
+        unsafeSelf.synchronizeItemTitle()
       }
     }
   }

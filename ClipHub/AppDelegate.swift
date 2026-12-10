@@ -356,14 +356,16 @@ class AppDelegate: NSObject, NSApplicationDelegate {
   }
 
   private func synchronizeMenuIconText() {
+    // onChange is @Sendable and may fire off-main; self is only touched inside main.async below.
+    nonisolated(unsafe) let unsafeSelf = self
     _ = withObservationTracking {
       AppState.shared.menuIconText
     } onChange: {
       DispatchQueue.main.async {
         if Defaults[.showRecentCopyInMenuBar] {
-          self.statusItem.button?.title = AppState.shared.menuIconText
+          unsafeSelf.statusItem.button?.title = AppState.shared.menuIconText
         }
-        self.synchronizeMenuIconText()
+        unsafeSelf.synchronizeMenuIconText()
       }
     }
   }

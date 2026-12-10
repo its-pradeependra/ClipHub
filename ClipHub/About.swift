@@ -1,8 +1,8 @@
 import Cocoa
 
 class About {
-  private let githubURL = "https://github.com/its-pradeependra"
-  private let email = "its.pradeependra.pratap@gmail.com"
+  private let websiteURL = "https://kayease.com"
+  private let email = "team@kayease.com"
 
   private var credits: NSMutableAttributedString {
     let labelColor = NSColor.labelColor
@@ -24,11 +24,11 @@ class About {
 
     // Clickable links.
     let links = NSMutableAttributedString(
-      string: "GitHub  •  Email",
+      string: "Website  •  Email",
       attributes: [.foregroundColor: labelColor]
     )
     let ns = links.string as NSString
-    links.addAttribute(.link, value: githubURL, range: ns.range(of: "GitHub"))
+    links.addAttribute(.link, value: websiteURL, range: ns.range(of: "Website"))
     links.addAttribute(.link, value: "mailto:\(email)", range: ns.range(of: "Email"))
     text.append(links)
 
