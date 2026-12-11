@@ -110,6 +110,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     #if DEBUG
     renderSettingsPreviewsIfRequested()
     renderPopupPreviewsIfRequested()
+    renderStoreScreenshotsIfRequested()
     #endif
   }
 
@@ -182,7 +183,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         }
 
         // Missing-Accessibility centered state.
-        let permissionRoot = AccessibilityPermissionState()
+        let permissionRoot = AccessibilityPermissionState(onContinueWithoutPaste: {})
           .frame(width: 340, height: 380)
           .background(Color(nsColor: .windowBackgroundColor))
         let permissionHost = NSHostingView(rootView: AnyView(permissionRoot))
@@ -385,3 +386,114 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     }
   }
 }
+
+#if DEBUG
+// Debug-only: `ClipHub enable-testing --render-store <dir>` fills an in-memory history
+// (enable-testing keeps the real store untouched) with sample clips, renders the popup
+// states used for App Store screenshots at 4x, and exits.
+extension AppDelegate {
+  func renderStoreScreenshotsIfRequested() {
+    let args = CommandLine.arguments
+    guard let flagIndex = args.firstIndex(of: "--render-store"),
+          args.count > flagIndex + 1,
+          args.contains("enable-testing") else {
+      return
+    }
+    let dir = URL(fileURLWithPath: args[flagIndex + 1])
+    try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+    Accessibility.assumeTrustedForRendering = true
+
+    Task { @MainActor in
+      Self.seedDemoHistory()
+      try? await AppState.shared.history.load()
+      AppState.shared.history.all.forEach { $0.ensureThumbnailImage() }
+      try? await Task.sleep(for: .seconds(1))
+
+      let popupSize = NSSize(width: 360, height: 640)
+      @MainActor func popup() -> AnyView {
+        AnyView(WindowsClipboardPreview()
+          .environment(AppState.shared)
+          .modelContainer(Storage.shared.container))
+      }
+
+      for (suffix, appearance) in [("light", NSAppearance.Name.aqua), ("dark", .darkAqua)] {
+        AppState.shared.history.searchQuery = ""
+        try? await Task.sleep(for: .milliseconds(800))
+        await Self.snapshot(popup(), size: popupSize, appearance: appearance,
+                            to: dir.appendingPathComponent("popup-\(suffix).png"))
+
+        await Self.snapshot(AnyView(WindowsRevealedPreview().modelContainer(Storage.shared.container)),
+                            size: nil, appearance: appearance,
+                            to: dir.appendingPathComponent("reveal-\(suffix).png"))
+
+        // Typing sequence for the app preview video.
+        for (step, query) in ["", "m", "me", "mee", "meet"].enumerated() {
+          AppState.shared.history.searchQuery = query
+          try? await Task.sleep(for: .milliseconds(800))
+          await Self.snapshot(popup(), size: popupSize, appearance: appearance,
+                              to: dir.appendingPathComponent("typing-\(step)-\(suffix).png"))
+        }
+
+        AppState.shared.history.searchQuery = "meet"
+        try? await Task.sleep(for: .milliseconds(800))
+        await Self.snapshot(popup(), size: NSSize(width: 360, height: 300), appearance: appearance,
+                            to: dir.appendingPathComponent("search-\(suffix).png"))
+      }
+      NSApp.terminate(nil)
+    }
+  }
+
+  @MainActor
+  private static func seedDemoHistory() {
+    // Newest first. (text, source app bundle id, pin key)
+    let samples: [(String, String, String?)] = [
+      ("Meeting moved to 4:30 pm, Conference Room B", "com.apple.mail", nil),
+      ("https://kayease.com", "com.apple.Safari", nil),
+      ("Thanks! I'll send the final designs by Friday.", "com.apple.MobileSMS", nil),
+      ("Team meetup notes: Q1 roadmap & launch plan", "com.apple.Notes", nil),
+      ("git commit -m \"Fix login redirect\"", "com.apple.Terminal", nil),
+      ("Flight AI 302 · Gate 14 · Boarding 18:05", "com.apple.Notes", nil),
+      ("let total = items.reduce(0) { $0 + $1.price }", "com.apple.dt.Xcode", nil),
+      ("Best regards,\nKayease Team", "com.apple.mail", "b"),
+      ("221B Baker Street, London NW1 6XE", "com.apple.Maps", "c")
+    ]
+    let now = Date.now
+    for (index, sample) in samples.enumerated() {
+      let content = HistoryItemContent(type: NSPasteboard.PasteboardType.string.rawValue,
+                                       value: sample.0.data(using: .utf8))
+      let item = HistoryItem(contents: [content])
+      item.application = sample.1
+      item.pin = sample.2
+      item.lastCopiedAt = now.addingTimeInterval(TimeInterval(-90 * index))
+      item.firstCopiedAt = item.lastCopiedAt
+      item.title = item.generateTitle()
+      Storage.shared.context.insert(item)
+    }
+    try? Storage.shared.context.save()
+  }
+
+  @MainActor
+  private static func snapshot(_ view: AnyView, size: NSSize?, appearance: NSAppearance.Name, to url: URL) async {
+    let host = NSHostingView(rootView: view)
+    host.appearance = NSAppearance(named: appearance)
+    // nil size: use the view's own fitting size, so there is no empty margin.
+    let size = size ?? host.fittingSize
+    host.frame = NSRect(origin: .zero, size: size)
+    host.appearance = NSAppearance(named: appearance)
+    let window = NSWindow(contentRect: host.frame, styleMask: [.borderless], backing: .buffered, defer: false)
+    window.contentView = host
+    host.layoutSubtreeIfNeeded()
+    try? await Task.sleep(for: .milliseconds(500))
+
+    let scale = 4
+    guard let rep = NSBitmapImageRep(
+      bitmapDataPlanes: nil, pixelsWide: Int(size.width) * scale, pixelsHigh: Int(size.height) * scale,
+      bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
+      colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0
+    ) else { return }
+    rep.size = size
+    host.cacheDisplay(in: host.bounds, to: rep)
+    try? rep.representation(using: .png, properties: [:])?.write(to: url)
+  }
+}
+#endif

@@ -21,8 +21,17 @@ struct Accessibility {
   /// positive answer is cross-checked against the live AX connection AND the event-post
   /// preflight, the gate that actually governs pasting and refreshes most reliably.
   static var isTrusted: Bool {
-    AXIsProcessTrusted() && !connectionRejected && CGPreflightPostEventAccess()
+    #if DEBUG
+    if assumeTrustedForRendering { return true }
+    #endif
+    return AXIsProcessTrusted() && !connectionRejected && CGPreflightPostEventAccess()
   }
+
+  #if DEBUG
+  /// Debug-only: set by `--render-store` so offscreen App Store screenshots show the
+  /// normal popup instead of the permission state.
+  static var assumeTrustedForRendering = false
+  #endif
 
   /// Whether this process's live AX connection is rejected. A process that was untrusted
   /// when it launched keeps a rejected connection even after the user grants access —

@@ -113,6 +113,12 @@ class Clipboard {
   func paste() {
     Accessibility.check()
 
+    // Without event-posting permission the user is in copy-only mode: the item is
+    // already on the clipboard and they paste it themselves. Preflight never prompts.
+    guard CGPreflightPostEventAccess() else {
+      return
+    }
+
     // Add flag that left/right modifier key has been pressed.
     // See https://github.com/TermiT/Flycut/pull/18 for details.
     let cmdFlag = CGEventFlags(rawValue: UInt64(KeyChord.pasteKeyModifiers.rawValue) | 0x000008)

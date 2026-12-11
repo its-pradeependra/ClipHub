@@ -14,6 +14,13 @@ struct WindowsClipboardView: View {
   // Whether ClipHub has Accessibility access (needed to paste). Re-checked on each open.
   @State private var accessibilityGranted = Accessibility.isTrusted
 
+  // The user chose "Continue without auto-paste" on the permission screen: show the
+  // clips anyway; picking one copies it and the user pastes with Command-V. Lasts until
+  // ClipHub quits, so the permission screen is offered again on the next launch.
+  @State private var copyOnly = CopyOnlyMode.isOn
+
+  private var showsClips: Bool { accessibilityGranted || copyOnly }
+
   private var pinned: [HistoryItemDecorator] {
     appState.history.pinnedItems.filter(\.isVisible)
   }
@@ -25,15 +32,19 @@ struct WindowsClipboardView: View {
   var body: some View {
     VStack(spacing: 0) {
       header
-      if accessibilityGranted {
+      if showsClips {
         searchBar
       }
       Divider().opacity(0.35)
 
       // Without Accessibility nothing can be pasted, so the permission state IS the
       // popup — no banner stacked over clips that would not work anyway.
-      if !accessibilityGranted {
-        AccessibilityPermissionState()
+      if !showsClips {
+        AccessibilityPermissionState(onContinueWithoutPaste: {
+          CopyOnlyMode.isOn = true
+          copyOnly = true
+          searchFocused = true
+        })
           .frame(maxWidth: .infinity, maxHeight: .infinity)
       } else if isEmpty {
         emptyState
@@ -184,7 +195,16 @@ struct WindowsClipboardView: View {
 
 // Replaces the empty state while Accessibility access is missing: one calm,
 // centered message instead of a warning banner stacked above "No history yet".
+/// Session-only opt-out of the permission screen (see `WindowsClipboardView.copyOnly`).
+enum CopyOnlyMode {
+  static var isOn = false
+}
+
 struct AccessibilityPermissionState: View {
+  /// When set, offers a way to use ClipHub without granting Accessibility: clips are
+  /// copied instead of pasted.
+  var onContinueWithoutPaste: (() -> Void)?
+
   var body: some View {
     VStack(spacing: 8) {
       Image(systemName: "hand.raised")
@@ -207,6 +227,15 @@ struct AccessibilityPermissionState: View {
         .font(.system(size: 10))
         .foregroundStyle(.tertiary)
         .padding(.top, 2)
+      if let onContinueWithoutPaste {
+        Button("Continue without auto-paste", action: onContinueWithoutPaste)
+          .buttonStyle(.link)
+          .font(.system(size: 11.5))
+          .padding(.top, 14)
+        Text("Clips are copied instead. Paste them with ⌘V.")
+          .font(.system(size: 10))
+          .foregroundStyle(.tertiary)
+      }
     }
     .multilineTextAlignment(.center)
     .padding(.horizontal, 28)

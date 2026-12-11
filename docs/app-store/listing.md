@@ -59,9 +59,9 @@ ClipHub uses macOS Accessibility permission only to paste the item you choose in
 
 clipboard,history,paste,copy,manager,menu bar,snippets,pin,search,productivity,screenshot
 
-**Support URL:** https://kayease.com  (support email: team@kayease.com)
+**Support URL:** https://kayease.com/products/cliphub  (support email: team@kayease.com)
 
-**Marketing URL (optional):** https://kayease.com
+**Marketing URL (optional):** https://kayease.com/products/cliphub
 
 **Copyright:** 2026 KAYEASE GLOBAL SOLUTIONS LLP
 
@@ -69,7 +69,8 @@ clipboard,history,paste,copy,manager,menu bar,snippets,pin,search,productivity,s
 
 - "Do you or your third-party partners collect data from this app?" → **No, we do not collect data from this app.**
 - Result shown on the store: **Data Not Collected**.
-- Privacy Policy URL: host `privacy-policy.html` (in this folder) and paste its URL.
+- Privacy Policy URL: https://kayease.com/products/cliphub/privacy-policy
+- License Agreement: leave Apple's Standard EULA. ClipHub's own terms (https://kayease.com/products/cliphub/terms) add to it.
 
 This is accurate: the app has no network entitlement and no networking code, and its
 history is stored only in the app's sandbox container on the user's Mac.
@@ -91,7 +92,8 @@ How to test:
 1. Launch ClipHub, then press Shift-Command-C (or click the menu bar icon).
 2. The first time, the popup explains why ClipHub needs Accessibility access and
    offers a button that opens System Settings > Privacy & Security > Accessibility.
-   Turn ClipHub on there.
+   Turn ClipHub on there. (Or choose "Continue without auto-paste": the history
+   still works and clicking an item copies it, to be pasted with Command-V.)
 3. Copy a few pieces of text in any app (e.g. TextEdit).
 4. Press Shift-Command-C again, type to search, and click an item (or press Return)
    to paste it into TextEdit.
